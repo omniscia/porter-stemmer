@@ -1,37 +1,40 @@
 #!/usr/bin/env python
+# 
+# Copyright (c) 2002 Vivake Gupta (vivakeATomniscia.org).  All rights reserved.
+# 
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 2 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307
+# USA
+#
+# This software is maintained by Vivake (vivakeATomniscia.org) and is available at:
+#     /~vivake/python/PorterStemmer.py
+
 
 """Porter Stemming Algorithm
-----START-LICENCE----
-Copyright 2001 Vivake Gupta (v@nano.com)
 
-This program is free software; you can redistribute it and/or
-modify it under the terms of the GNU General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program; if not, write to the Free Software
-Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307
-USA
------END-LICENCE-----
 This is the Porter stemming algorithm, ported to Python from the
 version coded up in ANSI C by the author. It follows the algorithm
 presented in
 
-Porter, 1980, An algorithm for suffix stripping, Program, Vol. 14,
-no. 3, pp 130-137,
+Porter, M. "An algorithm for suffix stripping." Program 14.3 (1980): 130-137.
 
 only differing from it at the points maked --DEPARTURE-- and --NEW--
 below.
 
 For a more faithful version of the Porter algorithm, see
 
-    http://www.muscat.com/~martin/stem.html
+    http://www.tartarus.org/~martin/PorterStemmer/
 
 Later additions:
 
@@ -60,6 +63,8 @@ Later additions:
 """
 
 import sys
+import re
+import string
 
 class PorterStemmer:
 
@@ -430,7 +435,7 @@ class PorterStemmer:
         if self.b[self.k] == 'l' and self.doublec(self.k) and self.m() > 1:
             self.k = self.k -1
 
-    def stem(self, p, i, j):
+    def stem_word(self, p, i, j):
         """In stem(p,i,j), p is a char pointer, and the string to be stemmed
         is from p[i] to p[j] inclusive. Typically i is zero and j is the
         offset to the last character of a string, (p[j+1] == '\0'). The
@@ -439,6 +444,7 @@ class PorterStemmer:
         i <= k <= j. To turn the stemmer into a module, declare 'stem' as
         extern, and delete the remainder of this file.
         """
+        print p[i:j+1]
         # copy the parameters into statics
         self.b = p
         self.k = j
@@ -463,7 +469,35 @@ class PorterStemmer:
         self.step5()
         return self.b[self.k0:self.k+1]
 
+    def adjust_case(self, word, stem):
+        lower = string.lower(word)
 
+        ret = ""
+
+        for x in xrange(len(stem)):
+            if lower[x] == stem[x]:
+                ret = ret + word[x]
+            else:
+                ret = ret + stem[x]
+
+        return ret
+
+    def stem(self, text):
+        parts = re.split("(\W+)", text)
+        numWords = (len(parts) + 1)/2
+        
+        ret = ""
+        for i in xrange(numWords):
+            word = parts[2 * i]
+            separator = ""
+            if ((2 * i) + 1) < len(parts):
+                separator = parts[(2 * i) + 1]
+
+            stem = self.stem_word(string.lower(word), 0, len(word) - 1)
+            ret = ret + self.adjust_case(word, stem)
+            ret = ret + separator
+        return ret
+            
 if __name__ == '__main__':
     p = PorterStemmer()
     if len(sys.argv) > 1:
@@ -474,4 +508,4 @@ if __name__ == '__main__':
                 if w == '':
                     break
                 w = w[:-1]
-                print p.stem(w, 0,len(w)-1)
+                print p.stem(w)
