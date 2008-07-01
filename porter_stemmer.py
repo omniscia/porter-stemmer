@@ -1,70 +1,35 @@
 #!/usr/bin/env python
-# 
-# Copyright (c) 2002 Vivake Gupta (vivakeATomniscia.org).  All rights reserved.
-# 
-# This program is free software; you can redistribute it and/or
-# modify it under the terms of the GNU General Public License as
-# published by the Free Software Foundation; either version 2 of the
-# License, or (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307
-# USA
-#
-# This software is maintained by Vivake (vivakeATomniscia.org) and is available at:
-#     /~vivake/python/PorterStemmer.py
-
 
 """Porter Stemming Algorithm
-
 This is the Porter stemming algorithm, ported to Python from the
-version coded up in ANSI C by the author. It follows the algorithm
-presented in
+version coded up in ANSI C by the author. It may be be regarded
+as canonical, in that it follows the algorithm presented in
 
-Porter, M. "An algorithm for suffix stripping." Program 14.3 (1980): 130-137.
+Porter, 1980, An algorithm for suffix stripping, Program, Vol. 14,
+no. 3, pp 130-137,
 
-only differing from it at the points maked --DEPARTURE-- and --NEW--
-below.
+only differing from it at the points maked --DEPARTURE-- below.
 
-For a more faithful version of the Porter algorithm, see
+See also http://www.tartarus.org/~martin/PorterStemmer
 
-    http://www.tartarus.org/~martin/PorterStemmer/
+The algorithm as described in the paper could be exactly replicated
+by adjusting the points of DEPARTURE, but this is barely necessary,
+because (a) the points of DEPARTURE are definitely improvements, and
+(b) no encoding of the Porter stemmer I have seen is anything like
+as exact as this version, even with the points of DEPARTURE!
 
-Later additions:
+Vivake Gupta (v@nano.com)
 
-   June 2000
-   
-   The 'l' of the 'logi' -> 'log' rule is put with the stem, so that
-   short stems like 'geo' 'theo' etc work like 'archaeo' 'philo' etc.
+Release 1: January 2001
 
-   This follows a suggestion of Barry Wilkins, reasearch student at
-   Birmingham.
+Further adjustments by Santiago Bruno (bananabruno@gmail.com)
+to allow word input not restricted to one word per line, leading
+to:
 
-
-   February 2000
-
-   the cvc test for not dropping final -e now looks after vc at the
-   beginning of a word, so are, eve, ice, ore, use keep final -e. In this
-   test c is any consonant, including w, x and y. This extension was
-   suggested by Chris Emerson.
-
-   -fully    -> -ful   treated like  -fulness -> -ful, and
-   -tionally -> -tion  treated like  -tional  -> -tion
-
-   both in Step 2. These were suggested by Hiranmay Ghosh, of New Delhi.
-
-   Invariants proceed, succeed, exceed. Also suggested by Hiranmay Ghosh.
+release 2: July 2008
 """
 
 import sys
-import re
-import string
 
 class PorterStemmer:
 
@@ -79,50 +44,10 @@ class PorterStemmer:
         should be done before stem(...) is called.
         """
 
-        self.b = ""  # buffer for word to be stemmed 
+        self.b = ""  # buffer for word to be stemmed
         self.k = 0
         self.k0 = 0
         self.j = 0   # j is a general offset into the string
-
-        ## --NEW--
-        ## This is a table of irregular forms. It is quite short, but still
-        ## reflects the errors actually drawn to Martin Porter's attention over
-        ## a 20 year period!
-        ##
-        ## Extend it as necessary.
-        ##
-        ## The form of the table is:
-        ##  {
-        ##  "p1" : ["s11","s12","s13", ... ],
-        ##  "p2" : ["s21","s22","s23", ... ],
-        ##  ...
-        ##  "pn" : ["sn1","sn2","sn3", ... ]
-        ##  }
-        ##
-        ## String sij is mapped to paradigm form pi, and the main stemming
-        ## process is then bypassed.
-   
-        irregular_forms = {
-            "sky" :     ["sky", "skies"],
-            "die" :     ["dying"],
-            "lie" :     ["lying"],
-            "tie" :     ["tying"],
-            "news" :    ["news"],
-            "inning" :  ["innings", "inning"],
-            "outing" :  ["outings", "outing"],
-            "canning" : ["cannings", "canning"],
-            "howe" :    ["howe"],
-
-            # --NEW--
-            "proceed" : ["proceed"],
-            "exceed"  : ["exceed"],
-            "succeed" : ["succeed"], # Hiranmay Ghosh
-            }
-
-        self.pool = {}
-        for key in irregular_forms.keys():
-            for val in irregular_forms[key]:
-                self.pool[val] = key
 
     def cons(self, i):
         """cons(i) is TRUE <=> b[i] is a consonant."""
@@ -139,7 +64,7 @@ class PorterStemmer:
         """m() measures the number of consonant sequences between k0 and j.
         if c is a consonant sequence and v a vowel sequence, and <..>
         indicates arbitrary presence,
-        
+
            <c><v>       gives 0
            <c>vc<v>     gives 1
            <c>vcvc<v>   gives 2
@@ -188,27 +113,19 @@ class PorterStemmer:
         return self.cons(j)
 
     def cvc(self, i):
-        """cvc(i) is TRUE <=>
+        """cvc(i) is TRUE <=> i-2,i-1,i has the form consonant - vowel - consonant
+        and also if the second c is not w,x or y. this is used when trying to
+        restore an e at the end of a short  e.g.
 
-        a) ( --NEW--) i == 1, and p[0] p[1] is vowel consonant, or
-
-        b) p[i - 2], p[i - 1], p[i] has the form consonant -
-           vowel - consonant and also if the second c is not w, x or y. this
-           is used when trying to restore an e at the end of a short word.
-           e.g.
-
-               cav(e), lov(e), hop(e), crim(e), but
-               snow, box, tray.        
+           cav(e), lov(e), hop(e), crim(e), but
+           snow, box, tray.
         """
-        if i == 0: return 0  # i == 0 never happens perhaps
-        if i == 1: return (not self.cons(0) and self.cons(1))
-        if not self.cons(i) or self.cons(i-1) or not self.cons(i-2): return 0
-        
+        if i < (self.k0 + 2) or not self.cons(i) or self.cons(i-1) or not self.cons(i-2):
+            return 0
         ch = self.b[i]
         if ch == 'w' or ch == 'x' or ch == 'y':
             return 0
-
-        return 1        
+        return 1
 
     def ends(self, s):
         """ends(s) is TRUE <=> k0,...k ends with the string s."""
@@ -235,48 +152,33 @@ class PorterStemmer:
 
     def step1ab(self):
         """step1ab() gets rid of plurals and -ed or -ing. e.g.
-        
+
            caresses  ->  caress
            ponies    ->  poni
-           sties     ->  sti
-           tie       ->  tie        (--NEW--: see below)
+           ties      ->  ti
            caress    ->  caress
            cats      ->  cat
-        
+
            feed      ->  feed
            agreed    ->  agree
            disabled  ->  disable
-        
+
            matting   ->  mat
            mating    ->  mate
            meeting   ->  meet
            milling   ->  mill
            messing   ->  mess
-        
+
            meetings  ->  meet
         """
         if self.b[self.k] == 's':
             if self.ends("sses"):
                 self.k = self.k - 2
             elif self.ends("ies"):
-                if self.j == 0:
-                    self.k = self.k - 1
-                # this line extends the original algorithm, so that
-                # 'flies'->'fli' but 'dies'->'die' etc
-                else:
-                    self.k = self.k - 2
+                self.setto("i")
             elif self.b[self.k - 1] != 's':
                 self.k = self.k - 1
-
-        if self.ends("ied"):
-            if self.j == 0:
-                self.k = self.k - 1
-            else:
-                self.k = self.k - 2
-        # this line extends the original algorithm, so that
-        # 'spied'->'spi' but 'died'->'die' etc
-
-        elif self.ends("eed"):
+        if self.ends("eed"):
             if self.m() > 0:
                 self.k = self.k - 1
         elif (self.ends("ed") or self.ends("ing")) and self.vowelinstem():
@@ -293,25 +195,8 @@ class PorterStemmer:
                 self.setto("e")
 
     def step1c(self):
-        """step1c() turns terminal y to i when there is another vowel in the stem.
-        --NEW--: This has been modified from the original Porter algorithm so that y->i
-        is only done when y is preceded by a consonant, but not if the stem
-        is only a single consonant, i.e.
-
-           (*c and not c) Y -> I
-
-        So 'happy' -> 'happi', but
-          'enjoy' -> 'enjoy'  etc
-
-        This is a much better rule. Formerly 'enjoy'->'enjoi' and 'enjoyment'->
-        'enjoy'. Step 1c is perhaps done too soon; but with this modification that
-        no longer really matters.
-
-        Also, the removal of the vowelinstem(z) condition means that 'spy', 'fly',
-        'try' ... stem to 'spi', 'fli', 'tri' and conflate with 'spied', 'tried',
-        'flies' ...
-        """
-        if self.ends("y") and self.j > 0 and self.cons(self.k - 1):
+        """step1c() turns terminal y to i when there is another vowel in the stem."""
+        if (self.ends("y") and self.vowelinstem()):
             self.b = self.b[:self.k] + 'i' + self.b[self.k+1:]
 
     def step2(self):
@@ -331,11 +216,7 @@ class PorterStemmer:
             if self.ends("bli"):       self.r("ble") # --DEPARTURE--
             # To match the published algorithm, replace this phrase with
             #   if self.ends("abli"):      self.r("able")
-            elif self.ends("alli"):
-                if self.m() > 0:                     # --NEW--
-                    self.setto("al")
-                    self.step2()
-            elif self.ends("fulli"):   self.r("ful") # --NEW--
+            elif self.ends("alli"):    self.r("al")
             elif self.ends("entli"):   self.r("ent")
             elif self.ends("eli"):     self.r("e")
             elif self.ends("ousli"):   self.r("ous")
@@ -353,9 +234,7 @@ class PorterStemmer:
             elif self.ends("iviti"):   self.r("ive")
             elif self.ends("biliti"):  self.r("ble")
         elif self.b[self.k - 1] == 'g': # --DEPARTURE--
-            if self.ends("logi"):
-                self.j = self.j + 1     # --NEW-- (Barry Wilkins)
-                self.r("og")
+            if self.ends("logi"):      self.r("log")
         # To match the published algorithm, delete this phrase
 
     def step3(self):
@@ -435,7 +314,7 @@ class PorterStemmer:
         if self.b[self.k] == 'l' and self.doublec(self.k) and self.m() > 1:
             self.k = self.k -1
 
-    def stem_word(self, p, i, j):
+    def stem(self, p, i, j):
         """In stem(p,i,j), p is a char pointer, and the string to be stemmed
         is from p[i] to p[j] inclusive. Typically i is zero and j is the
         offset to the last character of a string, (p[j+1] == '\0'). The
@@ -444,15 +323,10 @@ class PorterStemmer:
         i <= k <= j. To turn the stemmer into a module, declare 'stem' as
         extern, and delete the remainder of this file.
         """
-        print p[i:j+1]
         # copy the parameters into statics
         self.b = p
         self.k = j
         self.k0 = i
-
-        if self.pool.has_key(self.b[self.k0:self.k+1]):
-            return self.pool[self.b[self.k0:self.k+1]]
-        
         if self.k <= self.k0 + 1:
             return self.b # --DEPARTURE--
 
@@ -469,43 +343,25 @@ class PorterStemmer:
         self.step5()
         return self.b[self.k0:self.k+1]
 
-    def adjust_case(self, word, stem):
-        lower = string.lower(word)
 
-        ret = ""
-
-        for x in xrange(len(stem)):
-            if lower[x] == stem[x]:
-                ret = ret + word[x]
-            else:
-                ret = ret + stem[x]
-
-        return ret
-
-    def stem(self, text):
-        parts = re.split("(\W+)", text)
-        numWords = (len(parts) + 1)/2
-        
-        ret = ""
-        for i in xrange(numWords):
-            word = parts[2 * i]
-            separator = ""
-            if ((2 * i) + 1) < len(parts):
-                separator = parts[(2 * i) + 1]
-
-            stem = self.stem_word(string.lower(word), 0, len(word) - 1)
-            ret = ret + self.adjust_case(word, stem)
-            ret = ret + separator
-        return ret
-            
 if __name__ == '__main__':
     p = PorterStemmer()
     if len(sys.argv) > 1:
         for f in sys.argv[1:]:
             infile = open(f, 'r')
             while 1:
-                w = infile.readline()
-                if w == '':
+                output = ''
+                word = ''
+                line = infile.readline()
+                if line == '':
                     break
-                w = w[:-1]
-                print p.stem(w)
+                for c in line:
+                    if c.isalpha():
+                        word += c.lower()
+                    else:
+                        if word:
+                            output += p.stem(word, 0,len(word)-1)
+                            word = ''
+                        output += c.lower()
+                print output,
+            infile.close()
