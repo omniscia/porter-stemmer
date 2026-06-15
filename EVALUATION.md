@@ -23,12 +23,27 @@ diverged far enough that it is its own project rather than a patch to ours.
 is a nice touch); not a clean merge.
 
 ## `fork/release2` — Santiago Bruno / Martin Porter (canonical `python.txt`)
-**What changed:** Release 2 (July 2008) allowed input not restricted to one word
-per line — a capability the 2002 omniscia `stem()` already provides.
-**Assessment:** this is the reference copy Martin Porter hosts; mostly the
-original with the multi-word convenience.
-**Verdict:** ✅ already covered by our 2002 `stem()`; keep as the canonical
-reference point.
+**What changed:** Release 2 (July 2008, Santiago Bruno) patched the canonical
+file's command-line **input loop** so it accepts more than one word per line.
+**Important correction:** this is NOT the same as Vivake's 2002 `stem(text)`
+method. Vivake independently solved multi-word handling **six years earlier** —
+the 2002 omniscia version added a `stem(self, text)` API that stems whole
+multi-word text. But Porter's hosted `python.txt` never adopted Vivake's 2002
+method (it has no `stem()` method, confirmed); it instead received Bruno's 2008
+input-loop change. So these are two *parallel* solutions to multi-word handling
+in two different branches — Vivake's earlier (2002, an API) and Bruno's later
+(2008, the CLI), not one covering the other.
+**Verdict:** 🟡 keep as the canonical reference Porter hosts; note that our line
+already had multi-word support (via `stem()`) years before Release 2, by a
+different mechanism.
+
+## `fork/hausa` — Bimba Andrew Thomas / Linas Valiukas (Hausa language)
+**What changed:** a full **Hausa-language** stemmer built on Vivake's Porter
+implementation — a language *adaptation*, not a refactor of the English stemmer.
+**Assessment:** the most distant branch of the family tree; valuable as evidence
+of reach (your code seeded stemmers for other languages) but not mergeable into
+the English line.
+**Verdict:** ✅ preserve as a derivative/reference; do not merge.
 
 ## Net recommendation
 Keep the **Python 3 line** as the canonical current version (faithful to
