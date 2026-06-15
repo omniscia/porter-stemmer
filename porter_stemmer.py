@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 # 
-# Copyright (c) 2002 Vivake Gupta (vivakeATomniscia.org).  All rights reserved.
+# Copyright (c) 2002 Vivake Gupta (vivake@omniscia.org).  All rights reserved.
+# Python 3 modernization (c) 2026 - mechanical port of Vivake Gupta's original;
+# algorithm and structure unchanged. See git history for the full lineage.
 # 
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License as
@@ -64,7 +66,6 @@ Later additions:
 
 import sys
 import re
-import string
 
 class PorterStemmer:
 
@@ -444,13 +445,12 @@ class PorterStemmer:
         i <= k <= j. To turn the stemmer into a module, declare 'stem' as
         extern, and delete the remainder of this file.
         """
-        print p[i:j+1]
         # copy the parameters into statics
         self.b = p
         self.k = j
         self.k0 = i
 
-        if self.pool.has_key(self.b[self.k0:self.k+1]):
+        if self.b[self.k0:self.k+1] in self.pool:
             return self.pool[self.b[self.k0:self.k+1]]
         
         if self.k <= self.k0 + 1:
@@ -470,11 +470,11 @@ class PorterStemmer:
         return self.b[self.k0:self.k+1]
 
     def adjust_case(self, word, stem):
-        lower = string.lower(word)
+        lower = word.lower()
 
         ret = ""
 
-        for x in xrange(len(stem)):
+        for x in range(len(stem)):
             if lower[x] == stem[x]:
                 ret = ret + word[x]
             else:
@@ -483,17 +483,17 @@ class PorterStemmer:
         return ret
 
     def stem(self, text):
-        parts = re.split("(\W+)", text)
-        numWords = (len(parts) + 1)/2
+        parts = re.split(r"(\W+)", text)
+        numWords = (len(parts) + 1)//2
         
         ret = ""
-        for i in xrange(numWords):
+        for i in range(numWords):
             word = parts[2 * i]
             separator = ""
             if ((2 * i) + 1) < len(parts):
                 separator = parts[(2 * i) + 1]
 
-            stem = self.stem_word(string.lower(word), 0, len(word) - 1)
+            stem = self.stem_word(word.lower(), 0, len(word) - 1)
             ret = ret + self.adjust_case(word, stem)
             ret = ret + separator
         return ret
@@ -508,4 +508,4 @@ if __name__ == '__main__':
                 if w == '':
                     break
                 w = w[:-1]
-                print p.stem(w)
+                print(p.stem(w))
