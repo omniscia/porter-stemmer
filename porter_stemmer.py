@@ -20,7 +20,7 @@
 # USA
 #
 # This software is maintained by Vivake (vivakeATomniscia.org) and is available at:
-#     /~vivake/python/PorterStemmer.py
+#     https://omniscia.org/python/porter-stemmer
 
 
 """Porter Stemming Algorithm
